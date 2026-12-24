@@ -6,6 +6,8 @@ Everything, including the vector index, runs in the browser (`web/`).
 
 This is the retrieval half of a RAG system, built piece by piece and measured honestly.
 
+**Live demo:** https://abdul-hasyb.github.io/ai-portfolio/hybrid-search/
+
 **How it was built, step by step:** [docs/HOW-IT-WAS-BUILT.md](docs/HOW-IT-WAS-BUILT.md)
 
 ## How well it works
