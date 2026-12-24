@@ -1,0 +1,67 @@
+{
+ "tune": {
+  "keywords (BM25)": {
+   "R@1": 0.7122,
+   "R@5": 0.8768,
+   "R@20": 0.9395,
+   "MRR@20": 0.7852
+  },
+  "meaning (encoder)": {
+   "R@1": 0.3025,
+   "R@5": 0.4395,
+   "R@20": 0.5591,
+   "MRR@20": 0.3663
+  },
+  "both (rank fusion)": {
+   "R@1": 0.5161,
+   "R@5": 0.7902,
+   "R@20": 0.9269,
+   "MRR@20": 0.6339
+  },
+  "both, then reranked": {
+   "R@1": 0.7312,
+   "R@5": 0.8928,
+   "R@20": 0.948,
+   "MRR@20": 0.8027
+  }
+ },
+ "test": {
+  "keywords (BM25)": {
+   "R@1": 0.7248,
+   "R@5": 0.8844,
+   "R@20": 0.9416,
+   "MRR@20": 0.7954
+  },
+  "meaning (encoder)": {
+   "R@1": 0.2622,
+   "R@5": 0.4009,
+   "R@20": 0.5287,
+   "MRR@20": 0.327
+  },
+  "both (rank fusion)": {
+   "R@1": 0.4939,
+   "R@5": 0.768,
+   "R@20": 0.9196,
+   "MRR@20": 0.6127
+  },
+  "both, then reranked": {
+   "R@1": 0.7393,
+   "R@5": 0.8921,
+   "R@20": 0.9465,
+   "MRR@20": 0.808
+  }
+ },
+ "reranker": {
+  "chosen": "network, 16 hidden",
+  "cross_validated_top1_on_tune": {
+   "logistic regression": 0.7303,
+   "network, 16 hidden": 0.7309
+  },
+  "questions": {
+   "tune": 8533,
+   "test": 10570
+  },
+  "paragraphs": 20963,
+  "minutes": 2.0
+ }
+}

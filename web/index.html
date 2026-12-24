@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HybridSearch, search by keywords and by meaning</title>
+<meta name="claude:search" content="A hybrid search demo over 2,067 Wikipedia paragraphs: keyword search (BM25), a meaning encoder trained from scratch, rank fusion and a learned reranker, with a vector database (HNSW) written from scratch. Ask a question to see the paragraph and sentence that answer it, how each method ranked it, and the search path through the vector index on a map. White page with black text; it can also be black or violet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wdth,wght@75..125,200..900&family=Noto+Nastaliq+Urdu&display=swap">
+<script>try{var t=new URLSearchParams(location.search).get('theme');if(t=='dark'||t=='color'){document.documentElement.dataset.theme=t;addEventListener('DOMContentLoaded',function(){var h=document.getElementById('home');if(h&&h.getAttribute('href').indexOf('..')==0)h.href='../index.html?theme='+t})}}catch(e){}</script>
+<style>
+:root{color-scheme:light;--ground:#ffffff;--deep:#f2f2f2;--panel:#f7f7f7;--hover:#e6e6e6;--rule:#e3e3e3;--line:#cccccc;--tag:#ebebeb;--edge:#8a8a8a;--soft:#525252;--ink:#000000;--accent:#000000;--on-accent:#ffffff;--accent-2:#6b6b6b;--accent-3:#333333;--col:#4d4d4d;--bar:#0000001a;--bar-hi:#00000040;--mark:#00000014;--col-tint:#0000000a;--row-tint:#0000001f;--on-cond:#ffffff;--conds:#000000,#555555,#333333,#6e6e6e,#444444;--scale:#ffffff,#dfdfdf,#c0c0c0,#a2a2a2,#858585,#696969,#4e4e4e,#353535,#1e1e1e,#000000}
+:root[data-theme=dark]{color-scheme:dark;--ground:#000000;--deep:#171717;--panel:#0f0f0f;--hover:#2e2e2e;--rule:#2b2b2b;--line:#3d3d3d;--tag:#262626;--edge:#666666;--soft:#b3b3b3;--ink:#ffffff;--accent:#ffffff;--on-accent:#000000;--accent-2:#9e9e9e;--accent-3:#d9d9d9;--col:#c4c4c4;--bar:#9e9e9e40;--bar-hi:#ffffff4d;--mark:#ffffff33;--col-tint:#ffffff14;--row-tint:#9e9e9e33;--on-cond:#000000;--conds:#ffffff,#bdbdbd,#8c8c8c,#e0e0e0,#a6a6a6;--scale:#000000,#1e1e1e,#353535,#4e4e4e,#696969,#858585,#a2a2a2,#c0c0c0,#dfdfdf,#ffffff}
+:root[data-theme=color]{color-scheme:dark;--ground:#440154;--deep:#2c0038;--panel:#390047;--hover:#5a2470;--rule:#5a2a6d;--line:#6d3a80;--tag:#4a1460;--edge:#8d5aa0;--soft:#dfc8e8;--ink:#fcf6ff;--accent:#fde725;--on-accent:#2c0038;--accent-2:#26a39d;--accent-3:#5ec962;--col:#7fe0d8;--bar:#26a39d55;--bar-hi:#fde72588;--mark:#fde72533;--col-tint:#fde72514;--row-tint:#26a39d33;--on-cond:#2c0038;--conds:#fde725,#7fe0d8,#b5de2b,#f4a6ff,#ffb86b;--scale:#440154,#482878,#3e4989,#31688e,#26828e,#1f9e89,#35b779,#6ece58,#b5de2b,#fde725}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 17px/1.55 "Hubot Sans",system-ui,sans-serif;overflow-x:clip}
+main,header,footer{padding-inline:max(5vw,20px,calc(50vw - 620px))}
+h1,h2{margin:0;font-weight:800;font-stretch:118%;line-height:1.08;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,50px)}h2{font-size:clamp(25px,2.6vw,34px)}
+h3{margin:0 0 8px;font-size:17px;font-weight:700;font-stretch:110%}
+p{margin:0;max-width:64ch;text-wrap:pretty}a{color:inherit;text-underline-offset:4px}
+small{display:block;font-size:14.5px;line-height:1.5;color:var(--soft)}
+button{font:inherit;min-height:44px;padding:0 16px;border:2px solid var(--edge);border-radius:3px;background:linear-gradient(90deg,var(--hover) 50%,transparent 50%) 100% 0/200% 100%;color:var(--ink);font-weight:600;cursor:pointer;transition:background-position .3s steps(9),transform .12s,border-color .2s}
+button:hover{background-position:0 0;border-color:var(--accent-2)}button:active{transform:scale(.97)}
+button.main{background:linear-gradient(90deg,var(--ground) 50%,var(--accent) 50%) 100% 0/200% 100%;border-color:var(--accent);color:var(--on-accent)}button.main:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:18px}
+header b{font-weight:900;font-stretch:125%;font-size:20px}
+section{padding-block:clamp(30px,5vw,58px);display:grid;gap:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text]{flex:1 1 280px;min-height:50px;padding:0 14px;border:2px solid var(--edge);border-radius:3px;background:var(--deep);color:var(--ink);font:500 19px "Hubot Sans",sans-serif;transition:border-color .2s}
+input[type=text]:hover{border-color:var(--accent-2)}
+#asks button{min-height:36px;font-size:14.5px;padding:0 11px;border-width:1px;font-weight:500;text-align:left}
+
+.found{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(22px,4vw,48px);align-items:start}
+#results{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+#results li{padding:16px 18px;border-radius:4px;background:var(--deep);display:grid;gap:8px;border-left:4px solid transparent}
+#results li.right{border-left-color:var(--accent)}
+#results h3{margin:0;font-size:18px}
+#results p{font-size:15.5px;line-height:1.6;max-width:none}
+#results mark{background:var(--mark);color:var(--ink);border-radius:2px;box-shadow:inset 0 -2px var(--accent)}
+#results mark.ans{background:var(--accent);color:var(--on-accent);font-weight:700;box-shadow:none}
+#results b{color:inherit;font-weight:800}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{font-size:13px;padding:2px 8px;border-radius:2px;background:var(--tag)}
+.tags span.yes{background:var(--accent);color:var(--on-accent);font-weight:700}
+.ways{display:grid;gap:14px;padding:18px 20px;border-radius:4px;background:var(--panel);position:sticky;top:16px}
+.ways ol{margin:0;padding:0 0 0 20px;display:grid;gap:4px;font-size:14.5px}
+.ways li.yes{color:var(--accent);font-weight:700}
+
+.mapbox{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(22px,4vw,48px);align-items:start}
+#map{width:100%;height:auto;aspect-ratio:4/3;display:block;border-radius:4px;background:var(--deep);cursor:crosshair}
+#tip{min-height:110px;padding:14px 16px;border-radius:4px;background:var(--deep);font-size:15px}
+.stat{font-size:clamp(22px,2.2vw,30px);font-weight:800;font-stretch:112%;line-height:1.2}
+.bars{display:grid;gap:10px}
+.bars div{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) 66px;gap:14px;align-items:center}
+.bars span:nth-child(2){height:26px;border-radius:2px;background:var(--deep)}
+.bars span span{display:block;height:100%;border-radius:2px}
+.bars b{font-size:19px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;font-size:15px}th,td{padding:7px 16px 7px 0;text-align:left;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+@media (max-width:860px){.found,.mapbox{grid-template-columns:minmax(0,1fr)}.ways{position:static}.bars div{grid-template-columns:minmax(0,1fr) 60px;gap:4px 12px}.bars span:nth-child(2){grid-row:2;grid-column:1/3;height:20px}}
+</style>
+</head>
+<body>
+<header><b>HybridSearch</b><a id="home" href="https://github.com/Abdul-Hasyb">Abdul Haseeb</a></header>
+<main>
+<section>
+<h1>Ask a question, get the paragraph that answers it</h1>
+<p>HybridSearch searches 2,067 paragraphs from 48 Wikipedia articles two ways, by keywords and by meaning, then a reranker picks the best. The vector database and both models run here in your browser.</p>
+<div class="row"><input type="text" id="q" aria-label="Your question" maxlength="200" autocomplete="off"><button class="main" id="go">Search</button></div>
+<div class="row" id="asks"></div>
+<div class="found">
+<div aria-live="polite"><small id="state">Loading the library and the models, about 8 MB</small><ol id="results"></ol></div>
+<div class="ways"><h3>Three ways to search, side by side</h3><div id="ways"></div><small id="waynote">The top 3 paragraphs from each method. For the example questions, paragraphs that contain the known answer are marked.</small></div>
+</div>
+</section>
+
+<section>
+<h2>Inside the vector database</h2>
+<p>Every dot is one of the library's sentences, placed so that sentences with similar meanings sit close together. Dots of the same shade come from the same article. When you search, the bright lines are the path the HNSW index took: it starts on a sparse top layer, hops towards your question, and drops a layer each time it can get no closer.</p>
+<div class="mapbox">
+<canvas id="map" width="960" height="720" role="img" aria-label="Map of the library's sentences with the search path drawn on it"></canvas>
+<div style="display:grid;gap:14px"><div class="stat" id="checked">Search for something to see its path</div><small id="checknote"></small><div id="tip"><small>Point at a dot to read its sentence.</small></div></div>
+</div>
+</section>
+
+<section>
+<h2 id="score">How often it finds the right paragraph</h2>
+<p id="scorenote"></p>
+<div style="display:grid;gap:22px"><div><h3>The right paragraph is first</h3><div class="bars" id="r1"></div></div><div><h3>The right paragraph is in the top 5</h3><div class="bars" id="r5"></div></div></div>
+<small id="ablation"></small>
+</section>
+
+<section>
+<h2>How fast the vector index is</h2>
+<p id="indexnote">Finding the 10 sentences closest in meaning, compared with checking every sentence.</p>
+<div style="overflow-x:auto"><table id="speed"></table></div>
+</section>
+
+<section>
+<h2>How it works</h2>
+<p><b>Keyword search.</b> BM25 scores each paragraph by the question's words it contains, giving rare words more weight.</p>
+<p><b>Meaning search.</b> A small encoder, trained from scratch, turns each sentence and each question into 128 numbers. It learned from 79,066 questions to put a question close to the sentence that answers it, even when they share few words.</p>
+<p><b>Both, then a reranker.</b> The two top-50 lists are merged. Then 12 clues about each candidate, such as how many question words it shares and whether the best single sentence covers them, go into a small model learned on held-out questions, which picks the final order.</p>
+<p><b>A vector database from scratch.</b> The sentence vectors live in an HNSW graph, the index behind most vector databases. It finds nearly the same nearest sentences as checking all of them, while checking only a small share.</p>
+<small>Data: SQuAD v1.1 (Rajpurkar et al., 2016), CC BY-SA 4.0, from Wikipedia. The 48 articles here are SQuAD's test articles; none of them were used for training.</small>
+</section>
+</main>
+<script src="hnsw.js"></script>
+<script src="hybrid-search.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const LOOK=getComputedStyle(document.documentElement),hexRgb=h=>[1,3,5].map(i=>parseInt(h.trim().slice(i,i+2),16)),STOPS=LOOK.getPropertyValue('--scale').split(',').map(hexRgb),ACC=hexRgb(LOOK.getPropertyValue('--accent')).join(','),INK=LOOK.getPropertyValue('--ink').trim(),inkOn=c=>{const [r,g,b]=c.match(/\d+/g).map(Number);return .2126*r+.7152*g+.0722*b>128?'#000':'#fff'};
+const rgb=v=>{v=Math.min(.9999,Math.max(0,v))*9;const i=v|0;return STOPS[i].map((x,k)=>Math.round(x+(STOPS[i+1][k]-x)*(v-i)))};
+const viridis=v=>`rgb(${rgb(v)})`;
+const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+let C,enc,bm,paras,V,index,rr,sentsOf,ex=null,last=null;
+const DIM=128,DEPTH=HYBRID_SEARCH_DEPTH;
+function dot(a,o){let s=0;for(let k=0;k<DIM;k++)s+=a[k]*V[o*DIM+k];return s}
+function search(question){
+  const t0=performance.now(),ks=bm.scores(question),K=hybridSearchTop(ks,DEPTH),qv=enc.embed(question);
+  let M=[],trace=[],near=[],checks=0,exactMs=0,hnswMs=0,same=0;
+  const ms=new Float32Array(paras.length).fill(-Infinity);
+  if(qv){
+    index.checks=0;const t1=performance.now();near=index.search(qv,100,128,trace);hnswMs=performance.now()-t1;checks=index.checks;
+    for(const [d,s] of near){const p=C.sentences[s][0];ms[p]=Math.max(ms[p],1-d)}
+    M=hybridSearchTop(ms,DEPTH);
+    const t2=performance.now(),truth=exactSearch(V,DIM,C.sentences.length,qv,10);exactMs=performance.now()-t2;
+    const got=new Set(near.slice(0,10).map(x=>x[1]));same=truth.filter(x=>got.has(x[1])).length;
+  }
+  const cand=[...new Set([...K,...M])],kr=new Map(K.map((p,r)=>[p,r])),mr=new Map(M.map((p,r)=>[p,r]));
+  const meaning=p=>qv?Math.max(...sentsOf[p].map(s=>dot(qv,s))):0;
+  const rows=hybridSearchClues(question,bm.idf,cand.map(p=>[paras[p],ks[p],meaning(p),kr.get(p)??DEPTH,mr.get(p)??DEPTH]));
+  const sc=hybridSearchRerank(rr,rows),order=cand.map((p,i)=>[sc[i],p]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  return {qv,K,M,both:hybridSearchFuse(K,M),order,trace,near,checks,hnswMs,exactMs,same,kr,mr,ms:performance.now()-t0};
+}
+function highlight(p,qv,question){
+  const text=C.paragraphs[p][1],qw=new Set(hybridSearchWords(question).filter(w=>!HYBRID_SEARCH_STOP.has(w)));
+  const best=qv?sentsOf[p].reduce((b,s)=>dot(qv,s)>dot(qv,b)?s:b):null,[ss,se]=best!=null?C.sentences[best].slice(1):[0,0];
+  const ans=[];if(ex){const low=text.toLowerCase(),a=ex.answer.toLowerCase();for(let i=low.indexOf(a);i>=0;i=low.indexOf(a,i+1))ans.push([i,i+a.length])}const out=[];
+  const parts=text.split(/([\p{L}\p{N}_]+)/u);let at=0;
+  for(const part of parts){
+    const a=at,b=at+part.length;at=b;if(!part)continue;
+    let node=qw.has(part.toLowerCase())?el('b',{textContent:part}):document.createTextNode(part);
+    if(ans.some(([x,y])=>a>=x&&b<=y))node=el('mark',{className:'ans'},node);else if(a>=ss&&b<=se)node=el('mark',{},node);
+    out.push(node);
+  }
+  return out;
+}
+const has=p=>!!ex&&C.paragraphs[p][1].toLowerCase().includes(ex.answer.toLowerCase());
+function run(question){
+  if(!enc||!question.trim())return;const r=search(question);last=r;
+  $('#state').textContent=`Searched ${paras.length.toLocaleString('en')} paragraphs in ${Math.max(1,Math.round(r.ms))} ms, on your device.`;
+  $('#results').replaceChildren(...r.order.slice(0,5).map((p,i)=>{
+    const k=r.kr.get(p),m=r.mr.get(p),right=has(p);
+    return el('li',{className:right?'right':''},el('h3',{textContent:`${i+1}. ${C.titles[C.paragraphs[p][0]]}`}),
+      el('div',{className:'tags'},el('span',{textContent:k===undefined?'Not in the keyword top 50':`Keyword rank ${k+1}`}),el('span',{textContent:m===undefined?'Not in the meaning top 50':`Meaning rank ${m+1}`}),...(right?[el('span',{className:'yes',textContent:'Contains the answer'})]:[])),
+      el('p',{},...highlight(p,r.qv,question)));
+  }));
+  const ways=[['Keywords',r.K],['Meaning',r.M],['Both, then reranked',r.order]];
+  $('#ways').replaceChildren(...ways.map(([n,l])=>el('div',{},el('h3',{textContent:n,style:'font-size:15px;margin-bottom:4px'}),el('ol',{},...l.slice(0,3).map(p=>el('li',{className:has(p)?'yes':'',textContent:`${C.titles[C.paragraphs[p][0]]}: ${C.paragraphs[p][1].slice(0,60)}…`}))))));
+  $('#checked').textContent=r.qv?`Checked ${r.checks.toLocaleString('en')} of ${C.sentences.length.toLocaleString('en')} sentences`:'No words it knows, so keywords only';
+  $('#checknote').textContent=r.qv?`${r.same} of the 10 nearest sentences match what checking every sentence finds. The index took ${r.hnswMs.toFixed(1)} ms; checking all of them took ${r.exactMs.toFixed(1)} ms.`:'';
+  draw(r);
+}
+// the map
+const cv=$('#map'),g=cv.getContext('2d');let pts=[],anim=0;
+function size(){const w=cv.clientWidth,dpr=Math.min(2,devicePixelRatio||1);cv.width=w*dpr;cv.height=w*.75*dpr;g.setTransform(dpr,0,0,dpr,0,0);pts=C.map.map(([x,y])=>[12+x*(w-24),12+y*(w*.75-24)]);draw(last,true)}
+function base(){const w=cv.clientWidth,h=w*.75;g.clearRect(0,0,w,h);const n=C.titles.length;
+  C.sentences.forEach(([p],i)=>{const c=rgb(.35+.6*(C.paragraphs[p][0]/(n-1)));g.fillStyle=`rgba(${c},.55)`;g.fillRect(pts[i][0]-1.2,pts[i][1]-1.2,2.4,2.4)})}
+function draw(r,now){
+  cancelAnimationFrame(anim);if(!C)return;base();if(!r||!r.qv)return;
+  const steps=r.trace,start=performance.now(),total=quiet.matches||now?0:1400;
+  const frame=t=>{const k=total?Math.min(1,(t-start)/total):1;base();
+    const upto=Math.floor(steps.length*k);g.lineWidth=1;g.strokeStyle=`rgba(${ACC},.16)`;
+    for(let i=0;i<upto;i++){const [l,a,b]=steps[i],pa=pts[a],pb=pts[b];
+      if(l>0){g.beginPath();g.moveTo(...pa);g.lineTo(...pb);g.stroke()}
+      else{g.fillStyle=`rgba(${ACC},.55)`;g.fillRect(pb[0]-1.6,pb[1]-1.6,3.2,3.2)}}
+    const path=[];for(let i=0;i<upto;i++){if(steps[i][0]==0)break;const a=steps[i][1];if(!path.includes(a))path.push(a)}
+    g.strokeStyle=`rgb(${ACC})`;g.lineWidth=2.5;g.beginPath();path.forEach((a,i)=>i?g.lineTo(...pts[a]):g.moveTo(...pts[a]));g.stroke();g.lineWidth=1;
+    if(path.length){g.fillStyle=`rgb(${ACC})`;g.beginPath();g.arc(...pts[path[0]],4,0,7);g.fill()}
+    if(k==1)r.near.slice(0,10).forEach(([,s],i)=>{g.fillStyle=i?`rgb(${ACC})`:INK;g.beginPath();g.arc(...pts[s],i?4:6,0,7);g.fill();if(!i){g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.arc(...pts[s],10,0,7);g.stroke();g.lineWidth=1}});
+    if(k<1)anim=requestAnimationFrame(frame)};
+  anim=requestAnimationFrame(frame);
+}
+cv.addEventListener('pointermove',e=>{if(!C)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=-1,bd=100;
+  pts.forEach(([px,py],i)=>{const d=(px-x)**2+(py-y)**2;if(d<bd){bd=d;best=i}});
+  if(best>=0){const [p,s,e2]=C.sentences[best];$('#tip').replaceChildren(el('h3',{textContent:C.titles[C.paragraphs[p][0]],style:'font-size:15px'}),el('p',{textContent:C.paragraphs[p][1].slice(s,e2),style:'font-size:15px'}))}});
+addEventListener('resize',()=>{if(C)size()});
+function results(r){
+  const t=r.test,names=[['Keywords (BM25)','keywords (BM25)',.15],['Meaning (encoder)','meaning (encoder)',.4],['Both, merged','both (rank fusion)',.65],['Both, then reranked','both, then reranked',1]];
+  for(const [id,key] of [['#r1','R@1'],['#r5','R@5']])$(id).replaceChildren(...names.map(([n,k,c])=>el('div',{},el('span',{textContent:n}),el('span',{},Object.assign(el('span'),{style:`width:${t[k][key]*100}%;background:${viridis(c)}`})),el('b',{textContent:(t[k][key]*100).toFixed(1)+'%'}))));
+  $('#score').textContent=`The right paragraph comes first ${Math.round(t['both, then reranked']['R@1']*100)} times out of 100`;
+  $('#scorenote').textContent=`Measured on ${r.reranker.questions.test.toLocaleString('en')} questions from SQuAD's test articles, each searched among all ${r.reranker.paragraphs.toLocaleString('en')} paragraphs of SQuAD, not just the 2,067 here. The reranker learned on ${r.reranker.questions.tune.toLocaleString('en')} other held-out questions.`;
+  const ab=r.ablation?.['reranked, without the meaning clues'];
+  if(ab)$('#ablation').textContent=`Merging the two lists as equals does worse than keywords alone, because the meaning list is weaker. The reranker learns how much to trust each. Without the meaning clues it still gets ${(ab['R@1']*100).toFixed(1)}%, so on SQuAD, where questions share many words with their paragraphs, keywords do most of the work and the small encoder adds ${((t['both, then reranked']['R@1']-ab['R@1'])*100).toFixed(1)} points.`;
+  const v=r.index;if(!v)return;
+  const big=v.runs.filter(x=>x.vectors>20000).sort((a,b)=>b.M-a.M)[0],q=big.queries.questions,s=big.queries.sentences,at80=x=>(x.find(y=>y.ef==80).recall_at_10*100).toFixed(1)+'%';
+  $('#indexnote').textContent=`Finding the 10 sentences closest in meaning to ${v.queries.toLocaleString('en')} test questions among all ${big.vectors.toLocaleString('en')} sentence vectors, in plain JavaScript on one processor core. Recall is the share of the true 10 nearest that the index finds. Questions sit farther from every sentence than sentences do from each other, which makes graph search harder: with sentences as the queries, the same index finds ${at80(s)} at ef 80, against ${at80(q)} for questions.`;
+  $('#speed').replaceChildren(el('thead',{},el('tr',{},...['Search','Recall of the true 10','Time per question','Vectors checked'].map(h=>el('th',{textContent:h})))),
+    el('tbody',{},el('tr',{},el('td',{textContent:'Check every vector'}),el('td',{textContent:'100%'}),el('td',{textContent:big.exact_ms.toFixed(1)+' ms'}),el('td',{textContent:big.vectors.toLocaleString('en')})),
+      ...q.map(h=>el('tr',{},el('td',{textContent:`HNSW, ef ${h.ef}`}),el('td',{textContent:(h.recall_at_10*100).toFixed(1)+'%'}),el('td',{textContent:h.ms.toFixed(2)+' ms'}),el('td',{textContent:h.vectors_checked.toLocaleString('en')})))));
+}
+$('#go').onclick=()=>{ex=null;run($('#q').value)};$('#q').onkeydown=e=>{if(e.key=='Enter'){ex=null;run($('#q').value)}};
+fetch('results.json').then(r=>r.json()).then(results).catch(()=>{});
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+Promise.all(['corpus.json','encoder.json','reranker.json','index.json','vectors.json'].map(f=>fetch(f).then(r=>r.json()))).then(([c,em,r,ix,vj])=>{
+  const eb=bytes(em.blob),vb=bytes(vj.data),ib=bytes(ix.links);
+  C=c;rr=r;enc=new HybridSearchEncoder(em,eb);
+  paras=C.paragraphs.map(([t,x])=>new HybridSearchParagraph(C.titles[t],x));bm=new HybridSearchBM25(C.paragraphs.map(([t,x])=>C.titles[t]+'. '+x));
+  const n=C.sentences.length,q=new Int8Array(vb,0,n*DIM),sc=new Float32Array(vb.slice(n*DIM,n*DIM+4*n));V=new Float32Array(n*DIM);
+  for(let i=0;i<n;i++){let z=0;for(let k=0;k<DIM;k++){const v=q[i*DIM+k]*sc[i];V[i*DIM+k]=v;z+=v*v}z=Math.sqrt(z);for(let k=0;k<DIM;k++)V[i*DIM+k]/=z}
+  sentsOf=paras.map(()=>[]);C.sentences.forEach(([p],i)=>sentsOf[p].push(i));
+  index=new HNSW(DIM,{M:ix.M});index.data=V;index.count=n;index.entry=ix.entry;index.top=ix.top;index.seen=new Uint32Array(n);
+  const L=new Uint16Array(ib);let at=0;index.links=[];for(let i=0;i<n;i++){const top=L[at++],lv=[];for(let l=0;l<=top;l++){const k=L[at++];lv.push(Array.from(L.subarray(at,at+k)));at+=k}index.links.push(lv)}
+  $('#asks').replaceChildren(...C.examples.map(x=>{const b=el('button',{textContent:x.q});b.onclick=()=>{ex=x;$('#q').value=x.q;run(x.q)};return b}));
+  size();ex=C.examples[0];$('#q').value=ex.q;run(ex.q);
+}).catch(e=>{console.error(e);$('#state').textContent="The library or the models didn't load. Reload the page to try again."});
+}
+</script>
+<style id="big-screens">
+/* large screens: every pixel size grows by --z */
+@media (min-width:2300px) and (min-height:1200px){:root{--z:1.3}}
+@media (min-width:3000px) and (min-height:1650px){:root{--z:1.65}}
+@media (min-width:3600px) and (min-height:1950px){:root{--z:2}}
+@media (min-width:2300px) and (min-height:1200px){
+body{font:400 calc(17px*var(--z))/1.55 "Hubot Sans",system-ui,sans-serif}
+main,header,footer{padding-inline:max(5vw,calc(20px*var(--z)),calc(50vw - calc(620px*var(--z))))}
+h1{font-size:clamp(calc(30px*var(--z)),4vw,calc(50px*var(--z)))}
+h2{font-size:clamp(calc(25px*var(--z)),2.6vw,calc(34px*var(--z)))}
+h3{margin:0 0 calc(8px*var(--z));font-size:calc(17px*var(--z))}
+a{text-underline-offset:calc(4px*var(--z))}
+small{font-size:calc(14.5px*var(--z))}
+button{min-height:calc(44px*var(--z));padding:0 calc(16px*var(--z));border:calc(2px*var(--z)) solid var(--edge);border-radius:calc(3px*var(--z))}
+:focus-visible{outline:calc(3px*var(--z)) solid var(--accent);outline-offset:calc(3px*var(--z))}
+header{gap:calc(16px*var(--z));padding-block:calc(18px*var(--z))}
+header b{font-size:calc(20px*var(--z))}
+section{padding-block:clamp(calc(30px*var(--z)),5vw,calc(58px*var(--z)));gap:calc(18px*var(--z))}
+.row{gap:calc(8px*var(--z))}
+input[type=text]{flex:1 1 calc(280px*var(--z));min-height:calc(50px*var(--z));padding:0 calc(14px*var(--z));border:calc(2px*var(--z)) solid var(--edge);border-radius:calc(3px*var(--z));font:500 calc(19px*var(--z)) "Hubot Sans",sans-serif}
+#asks button{min-height:calc(36px*var(--z));font-size:calc(14.5px*var(--z));padding:0 calc(11px*var(--z));border-width:calc(1px*var(--z))}
+.found{gap:clamp(calc(22px*var(--z)),4vw,calc(48px*var(--z)))}
+#results{gap:calc(12px*var(--z))}
+#results li{padding:calc(16px*var(--z)) calc(18px*var(--z));border-radius:calc(4px*var(--z));gap:calc(8px*var(--z));border-left:calc(4px*var(--z)) solid transparent}
+#results h3{font-size:calc(18px*var(--z))}
+#results p{font-size:calc(15.5px*var(--z))}
+#results mark{border-radius:calc(2px*var(--z));box-shadow:inset 0 calc(-2px*var(--z)) var(--accent)}
+.tags{gap:calc(6px*var(--z))}
+.tags span{font-size:calc(13px*var(--z));padding:calc(2px*var(--z)) calc(8px*var(--z));border-radius:calc(2px*var(--z))}
+.ways{gap:calc(14px*var(--z));padding:calc(18px*var(--z)) calc(20px*var(--z));border-radius:calc(4px*var(--z));top:calc(16px*var(--z))}
+.ways ol{padding:0 0 0 calc(20px*var(--z));gap:calc(4px*var(--z));font-size:calc(14.5px*var(--z))}
+.mapbox{gap:clamp(calc(22px*var(--z)),4vw,calc(48px*var(--z)))}
+#map{border-radius:calc(4px*var(--z))}
+#tip{min-height:calc(110px*var(--z));padding:calc(14px*var(--z)) calc(16px*var(--z));border-radius:calc(4px*var(--z));font-size:calc(15px*var(--z))}
+.stat{font-size:clamp(calc(22px*var(--z)),2.2vw,calc(30px*var(--z)))}
+.bars{gap:calc(10px*var(--z))}
+.bars div{grid-template-columns:minmax(0,calc(260px*var(--z))) minmax(0,1fr) calc(66px*var(--z));gap:calc(14px*var(--z))}
+.bars span:nth-child(2){height:calc(26px*var(--z));border-radius:calc(2px*var(--z))}
+.bars span span{border-radius:calc(2px*var(--z))}
+.bars b{font-size:calc(19px*var(--z))}
+table{font-size:calc(15px*var(--z))}
+th,td{padding:calc(7px*var(--z)) calc(16px*var(--z)) calc(7px*var(--z)) 0;border-bottom:calc(1px*var(--z)) solid var(--line)}
+}
+</style>
+</body>
+</html>

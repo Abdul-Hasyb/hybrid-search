@@ -1,0 +1,8 @@
+{
+ "reranked, without the meaning clues": {
+  "R@1": 0.7359,
+  "R@5": 0.8915,
+  "R@20": 0.9466,
+  "MRR@20": 0.8057
+ }
+}
